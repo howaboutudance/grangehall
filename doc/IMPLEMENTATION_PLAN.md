@@ -125,6 +125,7 @@ These are law, not vibes:
 6. **Tests accompany the seam**, not a cleanup pass at the end. A seam without its acceptance tests is not done.
 7. **Consent ledger is append-only** — no UPDATE path exists, ever.
 8. **Stop-and-ask triggers**: any spine-change need; any dependency with an AGPL-incompatible license; any place where DESIGN and this plan disagree; anything touching the four sensitive areas in rule 2.
+9. **Every ADR write-out is a commit.** Writing or amending an ADR produces a commit at that moment — either the ADR on its own or together with exactly the change it justifies — so the decision record and the history stay in lockstep. An ADR never lands silently inside an unrelated commit.
 
 ## 8. Run 2 preview (not in scope; recorded so Run 1 aims correctly)
 
