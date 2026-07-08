@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Server image: Rust binary serving both API surfaces, the embedded
+# workers, and the built frontend (single origin, DESIGN §9).
+#
+#   podman build -t localhost/grangehall/server:dev -f deploy/Containerfile .
+
+# --- Frontend build ----------------------------------------------------------
+FROM docker.io/library/node:22-bookworm AS frontend
+RUN corepack enable
+WORKDIR /src
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY frontend/package.json frontend/
+RUN pnpm install --frozen-lockfile
+COPY frontend/ frontend/
+RUN pnpm --dir frontend build
+
+# --- Server build ------------------------------------------------------------
+FROM docker.io/library/rust:1.95-bookworm AS builder
+WORKDIR /src
+COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY crates/ crates/
+COPY proto/ proto/
+COPY .sqlx/ .sqlx/
+ENV SQLX_OFFLINE=true
+RUN cargo build --release -p server
+
+# --- Runtime -----------------------------------------------------------------
+FROM docker.io/library/debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /src/target/release/server /usr/local/bin/grangehall-server
+COPY --from=frontend /src/frontend/dist /srv/frontend
+ENV FRONTEND_DIST=/srv/frontend
+EXPOSE 8080
+USER 1000
+ENTRYPOINT ["/usr/local/bin/grangehall-server"]

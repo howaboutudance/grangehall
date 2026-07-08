@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# TypeScript codegen for the frontend (Connect-ES v2).
+# Rust codegen is cargo-native via tonic-prost-build in crates/server/build.rs
+# (see doc/adr/ADR-001-connect-serving.md); buf owns lint, breaking, and TS gen.
+version: v2
+plugins:
+  - remote: buf.build/bufbuild/es:v2.2.5
+    out: frontend/src/gen
+    opt:
+      - target=ts
+inputs:
+  - directory: proto

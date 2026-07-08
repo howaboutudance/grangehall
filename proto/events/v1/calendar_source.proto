@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// CalendarSourceService: connect/remove iCalendar subscription sources,
+// trigger syncs, report sync status (PRD §6.3). All RPCs authenticated.
+
+syntax = "proto3";
+
+package events.v1;
+
+import "events/v1/common.proto";
+
+service CalendarSourceService {
+  rpc ConnectSource(ConnectSourceRequest) returns (ConnectSourceResponse);
+  rpc ListSources(ListSourcesRequest) returns (ListSourcesResponse);
+  rpc RemoveSource(RemoveSourceRequest) returns (RemoveSourceResponse);
+  // Triggers a sync of one source and reports the resulting state.
+  // Re-syncs update mirrors by iCal UID + SEQUENCE and never clobber
+  // adopted events (PRD §6.3).
+  rpc SyncSource(SyncSourceRequest) returns (SyncSourceResponse);
+}
+
+message ConnectSourceRequest {
+  string name = 1;
+  string url = 2;
+}
+
+message ConnectSourceResponse {
+  CalendarSource source = 1;
+}
+
+message ListSourcesRequest {}
+
+message ListSourcesResponse {
+  repeated CalendarSource sources = 1;
+}
+
+message RemoveSourceRequest {
+  string id = 1;
+  // Mirrored (non-adopted) events from this source are removed with it;
+  // adopted events are locally owned and always survive.
+}
+
+message RemoveSourceResponse {}
+
+message SyncSourceRequest {
+  string id = 1;
+}
+
+message SyncSourceResponse {
+  CalendarSource source = 1;
+}

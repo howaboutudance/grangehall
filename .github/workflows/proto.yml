@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: proto
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  buf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+      - name: Lint
+        run: buf lint
+      - name: Breaking (against main)
+        if: github.event_name == 'pull_request'
+        run: buf breaking --against ".git#branch=origin/main"
+      - name: Breaking (against previous commit)
+        if: github.event_name == 'push'
+        run: buf breaking --against ".git#ref=HEAD~1" || true
+      - name: Codegen freshness
+        run: |
+          rm -rf frontend/src/gen
+          buf generate
+          git diff --exit-code -- frontend/src/gen

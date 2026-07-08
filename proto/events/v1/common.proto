@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Shared entities and enums for the private API (DESIGN §5, §6.2).
+//
+// PRIVACY INVARIANT (IMPLEMENTATION_PLAN §7 guardrail 4): messages served on
+// the public read paths — PublicEvent, PublicInstance, PublicAttendee — must
+// never contain contact fields (email, phone), in any revision, for any
+// reason. The privacy guarantee is a property of this contract.
+
+syntax = "proto3";
+
+package events.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// --- Enums -----------------------------------------------------------------
+
+enum EventStatus {
+  EVENT_STATUS_UNSPECIFIED = 0;
+  EVENT_STATUS_SCHEDULED = 1;
+  EVENT_STATUS_CANCELLED = 2;
+}
+
+enum InstanceStatus {
+  INSTANCE_STATUS_UNSPECIFIED = 0;
+  INSTANCE_STATUS_SCHEDULED = 1;
+  INSTANCE_STATUS_CANCELLED = 2;
+}
+
+// Provenance: where the event came from (DESIGN §5 EVENT).
+enum EventOrigin {
+  EVENT_ORIGIN_UNSPECIFIED = 0;
+  EVENT_ORIGIN_LOCAL = 1;
+  EVENT_ORIGIN_INGESTED = 2;
+}
+
+// Ownership: owned locally vs. read-only mirror of an ingested source.
+// Adopting a mirror (PRD §6.3) moves it to OWNED; re-syncs then never
+// overwrite it.
+enum EventOwnership {
+  EVENT_OWNERSHIP_UNSPECIFIED = 0;
+  EVENT_OWNERSHIP_OWNED = 1;
+  EVENT_OWNERSHIP_MIRROR = 2;
+}
+
+enum RsvpStatus {
+  RSVP_STATUS_UNSPECIFIED = 0;
+  RSVP_STATUS_GOING = 1;
+  RSVP_STATUS_MAYBE = 2;
+  RSVP_STATUS_NOT_GOING = 3;
+  RSVP_STATUS_WAITLISTED = 4;
+}
+
+// The unconfirmed-RSVP state machine (DESIGN §6.2): PENDING until the email
+// link is followed, then CONFIRMED. Pending RSVPs never count publicly.
+enum RsvpState {
+  RSVP_STATE_UNSPECIFIED = 0;
+  RSVP_STATE_PENDING = 1;
+  RSVP_STATE_CONFIRMED = 2;
+}
+
+// Link categories (PRD §6.6).
+enum LinkKind {
+  LINK_KIND_UNSPECIFIED = 0;
+  LINK_KIND_PRESALE = 1;
+  LINK_KIND_DOOR = 2;
+  LINK_KIND_GENERAL = 3;
+  LINK_KIND_ALBUM = 4;
+  LINK_KIND_STREAM = 5;
+  LINK_KIND_OTHER = 6;
+}
+
+enum SyncStatus {
+  SYNC_STATUS_UNSPECIFIED = 0;
+  SYNC_STATUS_NEVER = 1;
+  SYNC_STATUS_OK = 2;
+  SYNC_STATUS_ERROR = 3;
+}
+
+// --- Core entities ----------------------------------------------------------
+
+message Location {
+  string name = 1;
+  // Free-form address; empty when not provided.
+  string address = 2;
+  optional double latitude = 3;
+  optional double longitude = 4;
+}
+
+// Recurrence rule as canonical truth (DESIGN §5): an RFC 5545 RRULE plus
+// exception and addition instants. Occurrences are a regenerable cache.
+message Recurrence {
+  // RFC 5545 RRULE value, e.g. "FREQ=WEEKLY;BYDAY=TU".
+  string rrule = 1;
+  repeated google.protobuf.Timestamp exdates = 2;
+  repeated google.protobuf.Timestamp rdates = 3;
+}
+
+// Full event view (organizer/admin surface).
+message Event {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  // Start/end of the first occurrence; the series template times.
+  google.protobuf.Timestamp start = 4;
+  google.protobuf.Timestamp end = 5;
+  // IANA time zone name, e.g. "America/Los_Angeles".
+  string timezone = 6;
+  Location location = 7;
+  // Absent for a single (non-recurring) event.
+  optional Recurrence recurrence = 8;
+  EventStatus status = 9;
+  EventOrigin origin = 10;
+  EventOwnership ownership = 11;
+  // Set when origin is INGESTED.
+  optional string calendar_source_id = 12;
+  // Per-event federation flag (DESIGN §7); dormant in Run 1, default true.
+  bool federate = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp updated_at = 15;
+}
+
+// Public event view: content only, no provenance/ownership/federation
+// metadata and — structurally — no contact data of any kind.
+message PublicEvent {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  google.protobuf.Timestamp start = 4;
+  google.protobuf.Timestamp end = 5;
+  string timezone = 6;
+  Location location = 7;
+  optional Recurrence recurrence = 8;
+  EventStatus status = 9;
+  // Event-level external links, in display order.
+  repeated TicketLink links = 10;
+}
+
+// A materialized occurrence (organizer/admin surface). Carries its stable
+// identity and its detached-override state (DESIGN §5).
+message EventInstance {
+  string id = 1;
+  string event_id = 2;
+  // The occurrence's scheduled time under the rule at materialization;
+  // the identity anchor that survives regeneration.
+  google.protobuf.Timestamp original_start = 3;
+  google.protobuf.Timestamp start = 4;
+  google.protobuf.Timestamp end = 5;
+  InstanceStatus status = 6;
+  // True when this occurrence is a detached override: individually moved,
+  // cancelled, or otherwise customized. Detached overrides always win over
+  // series regeneration (DESIGN §5).
+  bool detached = 7;
+  optional string title_override = 8;
+  optional string description_override = 9;
+}
+
+// Public occurrence view with overrides already applied.
+message PublicInstance {
+  string id = 1;
+  string event_id = 2;
+  google.protobuf.Timestamp start = 3;
+  google.protobuf.Timestamp end = 4;
+  InstanceStatus status = 5;
+  // Effective title/description (override applied over the event's).
+  string title = 6;
+  string description = 7;
+  // Instance-level external links, in display order.
+  repeated TicketLink links = 8;
+}
+
+// A labeled external link, owned by exactly one of an event or an
+// occurrence (DESIGN §5 TICKET_LINK).
+message TicketLink {
+  string id = 1;
+  oneof owner {
+    string event_id = 2;
+    string instance_id = 3;
+  }
+  LinkKind kind = 4;
+  string label = 5;
+  string url = 6;
+  // Display order within the owner, ascending.
+  int32 position = 7;
+}
+
+// An object-storage-backed file, deduplicated by content hash.
+message Attachment {
+  string id = 1;
+  string sha256_hex = 2;
+  string file_name = 3;
+  string content_type = 4;
+  int64 size_bytes = 5;
+  // Public URL the file is served from once finalized.
+  string url = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+// A connected iCalendar subscription feed and its sync bookkeeping.
+message CalendarSource {
+  string id = 1;
+  string name = 2;
+  string url = 3;
+  SyncStatus status = 4;
+  optional google.protobuf.Timestamp last_synced_at = 5;
+  optional string last_error = 6;
+  // Number of events currently mirrored from this source.
+  int32 event_count = 7;
+  google.protobuf.Timestamp created_at = 8;
+}

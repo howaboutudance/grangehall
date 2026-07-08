@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// LinkService: labeled external links on an event or an occurrence
+// (PRD §6.6). Mutations are authenticated; ListLinks is public (links are
+// public page content and carry no personal data).
+
+syntax = "proto3";
+
+package events.v1;
+
+import "events/v1/common.proto";
+
+service LinkService {
+  rpc CreateLink(CreateLinkRequest) returns (CreateLinkResponse);
+  rpc UpdateLink(UpdateLinkRequest) returns (UpdateLinkResponse);
+  rpc DeleteLink(DeleteLinkRequest) returns (DeleteLinkResponse);
+  // Reorders all links of one owner; ids must be exactly that owner's links.
+  rpc ReorderLinks(ReorderLinksRequest) returns (ReorderLinksResponse);
+  rpc ListLinks(ListLinksRequest) returns (ListLinksResponse);
+}
+
+message CreateLinkRequest {
+  // Exactly one owner (DESIGN §5: never both, never neither).
+  oneof owner {
+    string event_id = 1;
+    string instance_id = 2;
+  }
+  LinkKind kind = 3;
+  string label = 4;
+  string url = 5;
+}
+
+message CreateLinkResponse {
+  TicketLink link = 1;
+}
+
+message UpdateLinkRequest {
+  string id = 1;
+  LinkKind kind = 2;
+  string label = 3;
+  string url = 4;
+}
+
+message UpdateLinkResponse {
+  TicketLink link = 1;
+}
+
+message DeleteLinkRequest {
+  string id = 1;
+}
+
+message DeleteLinkResponse {}
+
+message ReorderLinksRequest {
+  oneof owner {
+    string event_id = 1;
+    string instance_id = 2;
+  }
+  // Link ids in the desired display order.
+  repeated string link_ids = 3;
+}
+
+message ReorderLinksResponse {
+  repeated TicketLink links = 1;
+}
+
+message ListLinksRequest {
+  oneof owner {
+    string event_id = 1;
+    string instance_id = 2;
+  }
+}
+
+message ListLinksResponse {
+  repeated TicketLink links = 1;
+}

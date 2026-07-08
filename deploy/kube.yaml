@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Single-host deployment (DESIGN §9): the server (both surfaces, embedded
+# workers, static frontend) plus PostGIS, run under a rootless container
+# runtime via `podman kube play deploy/kube.yaml`. Authored K8s-shaped
+# (Deployment/Service/PVC) so migrating to a small orchestrator later is a
+# manifest edit, not a redesign (PRD §7 portability).
+#
+# From a clean checkout:
+#   podman build -t localhost/grangehall/server:dev -f deploy/Containerfile .
+#   podman kube play deploy/kube.yaml
+#   open http://localhost:8080
+#
+# The env values below are development defaults. In a real deployment,
+# ADMIN_PASSWORD must be replaced (it seeds the admin credential on first
+# boot only; rotate via the admin UI thereafter), and ingress runs through
+# an outbound tunnel that terminates TLS at the edge (DESIGN §9).
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grangehall-pgdata
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grangehall
+  labels:
+    app: grangehall
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grangehall
+  template:
+    metadata:
+      labels:
+        app: grangehall
+    spec:
+      containers:
+        - name: db
+          image: docker.io/postgis/postgis:16-3.4
+          env:
+            - name: POSTGRES_USER
+              value: grangehall
+            - name: POSTGRES_PASSWORD
+              value: grangehall
+            - name: POSTGRES_DB
+              value: grangehall
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "grangehall", "-d", "grangehall"]
+            initialDelaySeconds: 3
+            periodSeconds: 3
+        - name: server
+          image: localhost/grangehall/server:dev
+          env:
+            # Containers in one pod share a network namespace; the db is
+            # reachable on localhost.
+            - name: DATABASE_URL
+              value: postgres://grangehall:grangehall@127.0.0.1:5432/grangehall
+            - name: BIND_ADDR
+              value: 0.0.0.0:8080
+            - name: PUBLIC_BASE_URL
+              value: http://localhost:8080
+            - name: ADMIN_USERNAME
+              value: admin
+            # Development default — seeds the credential on FIRST BOOT only.
+            - name: ADMIN_PASSWORD
+              value: grangehall-dev-password
+            # The one knob (DESIGN §5): the feed window, from which the
+            # materialization horizon is derived.
+            - name: FEED_WINDOW_MONTHS
+              value: "6"
+            - name: RUST_LOG
+              value: info
+          ports:
+            - containerPort: 8080
+              hostPort: 8080
+      volumes:
+        - name: pgdata
+          persistentVolumeClaim:
+            claimName: grangehall-pgdata
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grangehall
+spec:
+  selector:
+    app: grangehall
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

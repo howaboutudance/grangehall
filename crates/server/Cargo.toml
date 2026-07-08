@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+[package]
+name = "server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+domain.workspace = true
+recurrence.workspace = true
+ical.workspace = true
+calsource.workspace = true
+storage.workspace = true
+attachments.workspace = true
+notify.workspace = true
+
+tokio.workspace = true
+axum.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tonic.workspace = true
+tonic-prost.workspace = true
+tonic-web.workspace = true
+prost.workspace = true
+prost-types.workspace = true
+sqlx.workspace = true
+underway.workspace = true
+chrono.workspace = true
+chrono-tz.workspace = true
+uuid.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[build-dependencies]
+tonic-prost-build.workspace = true
+protoc-bin-vendored.workspace = true
+
+[lints]
+workspace = true

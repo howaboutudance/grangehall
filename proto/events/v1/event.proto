@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// EventService: event and occurrence management (authenticated) plus the
+// public read paths for event pages (unauthenticated). Auth is enforced
+// per-RPC at the server boundary (DESIGN §6.2/§6.3).
+
+syntax = "proto3";
+
+package events.v1;
+
+import "events/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+service EventService {
+  // --- Organizer (authenticated) --------------------------------------------
+  rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse);
+  rpc GetEvent(GetEventRequest) returns (GetEventResponse);
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
+  rpc UpdateEvent(UpdateEventRequest) returns (UpdateEventResponse);
+  // Cancelling marks the event (and its occurrences) cancelled; it does not
+  // delete rows (PRD §6.1 cancellation propagates; provenance preserved).
+  rpc CancelEvent(CancelEventRequest) returns (CancelEventResponse);
+  rpc DeleteEvent(DeleteEventRequest) returns (DeleteEventResponse);
+  // Adopt an ingested mirror into local ownership; future re-syncs will not
+  // overwrite it (PRD §6.3).
+  rpc AdoptEvent(AdoptEventRequest) returns (AdoptEventResponse);
+
+  rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse);
+  rpc GetInstance(GetInstanceRequest) returns (GetInstanceResponse);
+  // Cancel a single occurrence; the rest of the series is unaffected. The
+  // occurrence becomes a detached override (DESIGN §5).
+  rpc CancelInstance(CancelInstanceRequest) returns (CancelInstanceResponse);
+  // Modify a single occurrence (time, title, description); becomes a
+  // detached override that wins over series regeneration (DESIGN §5).
+  rpc OverrideInstance(OverrideInstanceRequest)
+      returns (OverrideInstanceResponse);
+  // Explicitly return a detached override to rule control (DESIGN §5:
+  // resetting is a deliberate action, never implicit).
+  rpc ResetInstanceOverride(ResetInstanceOverrideRequest)
+      returns (ResetInstanceOverrideResponse);
+
+  // --- Public (unauthenticated) ---------------------------------------------
+  rpc GetPublicEvent(GetPublicEventRequest) returns (GetPublicEventResponse);
+  rpc ListPublicEvents(ListPublicEventsRequest)
+      returns (ListPublicEventsResponse);
+  rpc GetPublicInstance(GetPublicInstanceRequest)
+      returns (GetPublicInstanceResponse);
+  rpc ListPublicInstances(ListPublicInstancesRequest)
+      returns (ListPublicInstancesResponse);
+}
+
+// --- Organizer messages ------------------------------------------------------
+
+message CreateEventRequest {
+  string title = 1;
+  string description = 2;
+  google.protobuf.Timestamp start = 3;
+  google.protobuf.Timestamp end = 4;
+  // IANA time zone name; required (PRD §6.1).
+  string timezone = 5;
+  Location location = 6;
+  optional Recurrence recurrence = 7;
+  // Defaults to true when unset (DESIGN §7 per-event flag; dormant Run 1).
+  optional bool federate = 8;
+}
+
+message CreateEventResponse {
+  Event event = 1;
+}
+
+message GetEventRequest {
+  string id = 1;
+}
+
+message GetEventResponse {
+  Event event = 1;
+}
+
+message ListEventsRequest {
+  // When set, only events overlapping [from, until) are returned.
+  optional google.protobuf.Timestamp from = 1;
+  optional google.protobuf.Timestamp until = 2;
+}
+
+message ListEventsResponse {
+  repeated Event events = 1;
+}
+
+// Full-value update of the editable fields. A recurrence change triggers
+// regeneration, which preserves detached overrides (DESIGN §5 precedence).
+message UpdateEventRequest {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  google.protobuf.Timestamp start = 4;
+  google.protobuf.Timestamp end = 5;
+  string timezone = 6;
+  Location location = 7;
+  optional Recurrence recurrence = 8;
+  optional bool federate = 9;
+}
+
+message UpdateEventResponse {
+  Event event = 1;
+}
+
+message CancelEventRequest {
+  string id = 1;
+}
+
+message CancelEventResponse {
+  Event event = 1;
+}
+
+message DeleteEventRequest {
+  string id = 1;
+}
+
+message DeleteEventResponse {}
+
+message AdoptEventRequest {
+  string id = 1;
+}
+
+message AdoptEventResponse {
+  Event event = 1;
+}
+
+message ListInstancesRequest {
+  // When set, restrict to one series; otherwise all events.
+  optional string event_id = 1;
+  // Occurrences overlapping [from, until); both bounds required to keep
+  // result sets bounded (DESIGN §6.2 "list occurrences within a date range").
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp until = 3;
+}
+
+message ListInstancesResponse {
+  repeated EventInstance instances = 1;
+}
+
+message GetInstanceRequest {
+  string id = 1;
+}
+
+message GetInstanceResponse {
+  EventInstance instance = 1;
+}
+
+message CancelInstanceRequest {
+  string id = 1;
+}
+
+message CancelInstanceResponse {
+  EventInstance instance = 1;
+}
+
+message OverrideInstanceRequest {
+  string id = 1;
+  optional google.protobuf.Timestamp start = 2;
+  optional google.protobuf.Timestamp end = 3;
+  optional string title_override = 4;
+  optional string description_override = 5;
+}
+
+message OverrideInstanceResponse {
+  EventInstance instance = 1;
+}
+
+message ResetInstanceOverrideRequest {
+  string id = 1;
+}
+
+message ResetInstanceOverrideResponse {
+  EventInstance instance = 1;
+}
+
+// --- Public messages ---------------------------------------------------------
+
+message GetPublicEventRequest {
+  string id = 1;
+}
+
+message GetPublicEventResponse {
+  PublicEvent event = 1;
+}
+
+message ListPublicEventsRequest {
+  // Events with occurrences overlapping [from, until); when unset the
+  // server applies its default upcoming window.
+  optional google.protobuf.Timestamp from = 1;
+  optional google.protobuf.Timestamp until = 2;
+}
+
+message ListPublicEventsResponse {
+  repeated PublicEvent events = 1;
+}
+
+message GetPublicInstanceRequest {
+  string id = 1;
+}
+
+message GetPublicInstanceResponse {
+  PublicInstance instance = 1;
+  // The parent event, for page rendering (carries event-level links).
+  PublicEvent event = 2;
+}
+
+message ListPublicInstancesRequest {
+  optional string event_id = 1;
+  optional google.protobuf.Timestamp from = 2;
+  optional google.protobuf.Timestamp until = 3;
+}
+
+message ListPublicInstancesResponse {
+  repeated PublicInstance instances = 1;
+}

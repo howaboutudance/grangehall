@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: e2e
+
+# Playwright against the composed stack (IMPLEMENTATION_PLAN §6): on PR
+# label + nightly (+ manual dispatch).
+on:
+  pull_request:
+    types: [labeled]
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'e2e'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install podman
+        run: sudo apt-get update && sudo apt-get install -y podman
+      - name: Build server image
+        run: podman build -t localhost/grangehall/server:dev -f deploy/Containerfile .
+      - name: Boot stack
+        run: |
+          podman kube play deploy/kube.yaml
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8080/healthz >/dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          echo "stack failed to become healthy" >&2
+          podman pod logs -c grangehall-pod-server grangehall-pod || true
+          exit 1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm --dir frontend exec playwright install --with-deps chromium
+      - name: E2E
+        run: pnpm --dir frontend e2e
+        env:
+          E2E_BASE_URL: http://localhost:8080

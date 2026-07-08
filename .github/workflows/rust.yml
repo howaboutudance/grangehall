@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: rust
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  DATABASE_URL: postgres://grangehall:grangehall@localhost:5432/grangehall
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: grangehall
+          POSTGRES_PASSWORD: grangehall
+          POSTGRES_DB: grangehall
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U grangehall -d grangehall"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.95.0"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install tools
+        run: cargo binstall -y sqlx-cli@0.8.6 cargo-deny
+
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Licenses & advisories
+        run: cargo deny check
+
+      - name: Migrations
+        run: sqlx migrate run --source crates/storage/migrations
+      - name: sqlx offline data is fresh
+        run: cargo sqlx prepare --check --workspace
+      - name: Tests (unit + integration against Postgres)
+        run: cargo test --workspace

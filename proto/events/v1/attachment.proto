@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// AttachmentService: obtain a direct upload target and finalize by content
+// hash (DESIGN §6.2); attachments deduplicate by sha256. All RPCs
+// authenticated.
+
+syntax = "proto3";
+
+package events.v1;
+
+import "events/v1/common.proto";
+
+service AttachmentService {
+  rpc StartUpload(StartUploadRequest) returns (StartUploadResponse);
+  rpc FinalizeUpload(FinalizeUploadRequest) returns (FinalizeUploadResponse);
+  rpc ListAttachments(ListAttachmentsRequest) returns (ListAttachmentsResponse);
+  rpc AttachToEvent(AttachToEventRequest) returns (AttachToEventResponse);
+  rpc DetachFromEvent(DetachFromEventRequest) returns (DetachFromEventResponse);
+}
+
+message StartUploadRequest {
+  string file_name = 1;
+  string content_type = 2;
+  int64 size_bytes = 3;
+  string sha256_hex = 4;
+}
+
+message StartUploadResponse {
+  string attachment_id = 1;
+  // PUT target for the file body; empty when already_exists.
+  string upload_url = 2;
+  // True when an attachment with this content hash is already stored
+  // (dedup); the client may skip the upload and finalize directly.
+  bool already_exists = 3;
+}
+
+message FinalizeUploadRequest {
+  string attachment_id = 1;
+}
+
+message FinalizeUploadResponse {
+  Attachment attachment = 1;
+}
+
+message ListAttachmentsRequest {
+  string event_id = 1;
+}
+
+message ListAttachmentsResponse {
+  repeated Attachment attachments = 1;
+}
+
+message AttachToEventRequest {
+  string event_id = 1;
+  string attachment_id = 2;
+}
+
+message AttachToEventResponse {}
+
+message DetachFromEventRequest {
+  string event_id = 1;
+  string attachment_id = 2;
+}
+
+message DetachFromEventResponse {}

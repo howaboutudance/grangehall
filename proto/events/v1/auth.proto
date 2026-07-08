@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// AuthService: single admin credential + server-side sessions
+// (DESIGN §6.3). Login sets an httpOnly, Secure session cookie via the
+// HTTP response; no bearer token is ever embedded in the frontend.
+// Login is rate-limited with backoff at the server boundary.
+
+syntax = "proto3";
+
+package events.v1;
+
+service AuthService {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  // Reports whether the caller holds a valid session (drives admin UI).
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  // Rotating the admin credential; no effect on federation identity
+  // (DESIGN §6.3).
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+  // Rotate-all on suspected compromise: invalidates every session,
+  // including the caller's.
+  rpc RevokeAllSessions(RevokeAllSessionsRequest)
+      returns (RevokeAllSessionsResponse);
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginResponse {}
+
+message LogoutRequest {}
+
+message LogoutResponse {}
+
+message GetSessionRequest {}
+
+message GetSessionResponse {
+  bool authenticated = 1;
+  string username = 2;
+}
+
+message ChangePasswordRequest {
+  string current_password = 1;
+  string new_password = 2;
+}
+
+message ChangePasswordResponse {}
+
+message RevokeAllSessionsRequest {}
+
+message RevokeAllSessionsResponse {}

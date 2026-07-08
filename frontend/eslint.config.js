@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
+
+export default tseslint.config(
+  { ignores: ["dist", "src/gen", "playwright-report", "test-results"] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+);

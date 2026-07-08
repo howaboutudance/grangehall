@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// RsvpService: the two-path privacy split (DESIGN §6.2).
+//
+//   * PUBLIC ATTENDANCE PATH — GetPublicAttendance returns aliases and
+//     aggregate counts of CONFIRMED RSVPs only. Its message types are
+//     STRUCTURALLY INCAPABLE of carrying contact fields. This is guardrail 4
+//     (IMPLEMENTATION_PLAN §7): these types never gain contact fields, in
+//     any refactor, for any reason.
+//
+//   * ORGANIZER CONTACT PATH — ListAttendeeContacts is authenticated and is
+//     the only read surface on which email/phone appear.
+//
+// Guest write/self-service RPCs are unauthenticated but capability-gated:
+// mutation of an existing RSVP requires a single-use magic-link token
+// (DESIGN §5 MAGIC_LINK), and the RSVP submission path is rate-limited at
+// the server boundary (DESIGN §6.4).
+
+syntax = "proto3";
+
+package events.v1;
+
+import "events/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+service RsvpService {
+  // --- Guest (unauthenticated, rate-limited) --------------------------------
+  // Creates a PENDING RSVP and sends the confirmation email. Pending RSVPs
+  // never appear in public counts, hold no capacity, and are purged after a
+  // bounded timeout (DESIGN §6.2).
+  rpc CreateRsvp(CreateRsvpRequest) returns (CreateRsvpResponse);
+  // Confirms via the emailed single-use token; moves PENDING → CONFIRMED.
+  rpc ConfirmRsvp(ConfirmRsvpRequest) returns (ConfirmRsvpResponse);
+  // Loads the guest's own RSVP for the manage page (does not consume the
+  // token).
+  rpc GetSelfRsvp(GetSelfRsvpRequest) returns (GetSelfRsvpResponse);
+  // Updates the guest's own RSVP; consumes the token and returns a fresh one.
+  rpc UpdateSelfRsvp(UpdateSelfRsvpRequest) returns (UpdateSelfRsvpResponse);
+  // Cancels the guest's own RSVP; consumes the token.
+  rpc CancelSelfRsvp(CancelSelfRsvpRequest) returns (CancelSelfRsvpResponse);
+
+  // --- Public attendance (unauthenticated; structurally contactless) --------
+  rpc GetPublicAttendance(GetPublicAttendanceRequest)
+      returns (GetPublicAttendanceResponse);
+
+  // --- Organizer (authenticated) ---------------------------------------------
+  rpc ListAttendeeContacts(ListAttendeeContactsRequest)
+      returns (ListAttendeeContactsResponse);
+}
+
+// --- Guest messages -----------------------------------------------------------
+
+message CreateRsvpRequest {
+  string instance_id = 1;
+  // Public display alias; the only identity public viewers ever see.
+  string alias = 2;
+  // Required: the only channel that can deliver the self-edit link in v1
+  // (PRD §6.5).
+  string email = 3;
+  // Optional; collected unverified for the consent ledger, pending SMS
+  // (PRD §6.5).
+  optional string phone = 4;
+  RsvpStatus status = 5;
+  // Affirmative per-channel opt-ins, recorded in the consent ledger with a
+  // timestamp (PRD §6.7). Transactional RSVP emails (confirmation,
+  // self-edit links) are not gated on these; notification blasts are.
+  bool email_notifications_opt_in = 6;
+  bool sms_notifications_opt_in = 7;
+}
+
+message CreateRsvpResponse {
+  string rsvp_id = 1;
+  // Always PENDING on creation; confirmation happens via email link.
+  RsvpState state = 2;
+}
+
+message ConfirmRsvpRequest {
+  // Single-use confirmation token from the email link.
+  string token = 1;
+}
+
+message ConfirmRsvpResponse {
+  SelfRsvp rsvp = 1;
+  // Fresh single-use token for subsequent self-service edits.
+  string edit_token = 2;
+}
+
+message GetSelfRsvpRequest {
+  string token = 1;
+}
+
+message GetSelfRsvpResponse {
+  SelfRsvp rsvp = 1;
+}
+
+message UpdateSelfRsvpRequest {
+  string token = 1;
+  optional string alias = 2;
+  optional RsvpStatus status = 3;
+  // Set or clear (empty string clears) the optional phone.
+  optional string phone = 4;
+  optional bool email_notifications_opt_in = 5;
+  optional bool sms_notifications_opt_in = 6;
+}
+
+message UpdateSelfRsvpResponse {
+  SelfRsvp rsvp = 1;
+  // Tokens are single-use; a mutation returns a fresh edit token.
+  string edit_token = 2;
+}
+
+message CancelSelfRsvpRequest {
+  string token = 1;
+}
+
+message CancelSelfRsvpResponse {}
+
+// The guest's own RSVP, returned only to the holder of that RSVP's
+// magic-link token (the capability that proves control of the email).
+message SelfRsvp {
+  string id = 1;
+  string instance_id = 2;
+  string alias = 3;
+  RsvpStatus status = 4;
+  RsvpState state = 5;
+  string email = 6;
+  optional string phone = 7;
+  bool email_notifications_opt_in = 8;
+  bool sms_notifications_opt_in = 9;
+  // For rendering the manage page.
+  string event_title = 10;
+  google.protobuf.Timestamp instance_start = 11;
+}
+
+// --- Public attendance (STRUCTURALLY CONTACTLESS — guardrail 4) ---------------
+
+message GetPublicAttendanceRequest {
+  string instance_id = 1;
+}
+
+// Alias and status only. No contact fields exist on this type or its
+// children, and none may ever be added (IMPLEMENTATION_PLAN §7 guardrail 4).
+message PublicAttendee {
+  string alias = 1;
+  RsvpStatus status = 2;
+}
+
+message GetPublicAttendanceResponse {
+  // Confirmed RSVPs only; pending RSVPs are structurally excluded
+  // (DESIGN §6.4).
+  repeated PublicAttendee attendees = 1;
+  int32 going_count = 2;
+  int32 maybe_count = 3;
+  int32 waitlisted_count = 4;
+}
+
+// --- Organizer contact path (authenticated) ------------------------------------
+
+message ListAttendeeContactsRequest {
+  string instance_id = 1;
+}
+
+message AttendeeContact {
+  string id = 1;
+  string alias = 2;
+  RsvpStatus status = 3;
+  RsvpState state = 4;
+  string email = 5;
+  optional string phone = 6;
+  // Phone numbers remain unverified until an SMS channel exists (PRD §7).
+  bool phone_verified = 7;
+  bool email_notifications_opt_in = 8;
+  bool sms_notifications_opt_in = 9;
+  google.protobuf.Timestamp created_at = 10;
+  optional google.protobuf.Timestamp confirmed_at = 11;
+}
+
+message ListAttendeeContactsResponse {
+  repeated AttendeeContact attendees = 1;
+}
