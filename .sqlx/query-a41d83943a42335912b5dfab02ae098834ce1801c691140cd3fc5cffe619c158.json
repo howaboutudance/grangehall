@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT a.instance_id, COUNT(*) AS \"count!\"\n            FROM attendees a\n            JOIN event_instances i ON i.id = a.instance_id\n            WHERE i.event_id = $1\n            GROUP BY a.instance_id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "instance_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "a41d83943a42335912b5dfab02ae098834ce1801c691140cd3fc5cffe619c158"
+}

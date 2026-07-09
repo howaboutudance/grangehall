@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM events WHERE calendar_source_id = $1 AND ownership = 'mirror'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "570b70b7c3af49658722b55d13cd2d3eac70d2091eddd8de0c9dab2a07cc0fae"
+}

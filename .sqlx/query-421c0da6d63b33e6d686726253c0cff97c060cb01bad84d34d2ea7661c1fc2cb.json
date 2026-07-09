@@ -1,0 +1,154 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                id, title, description, timezone, dtstart, dtend,\n                rrule, exdates, rdates, status, location_name, location_address,\n                ST_Y(location_point::geometry) AS \"latitude?: f64\",\n                ST_X(location_point::geometry) AS \"longitude?: f64\",\n                origin, ownership, calendar_source_id, ical_uid, ical_sequence,\n                raw_ical, federate, created_at, updated_at\n            FROM events WHERE id = $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "timezone",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "dtstart",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 5,
+        "name": "dtend",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 6,
+        "name": "rrule",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "exdates",
+        "type_info": "TimestamptzArray"
+      },
+      {
+        "ordinal": 8,
+        "name": "rdates",
+        "type_info": "TimestamptzArray"
+      },
+      {
+        "ordinal": 9,
+        "name": "status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 10,
+        "name": "location_name",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 11,
+        "name": "location_address",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 12,
+        "name": "latitude?: f64",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 13,
+        "name": "longitude?: f64",
+        "type_info": "Float8"
+      },
+      {
+        "ordinal": 14,
+        "name": "origin",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 15,
+        "name": "ownership",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 16,
+        "name": "calendar_source_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 17,
+        "name": "ical_uid",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 18,
+        "name": "ical_sequence",
+        "type_info": "Int4"
+      },
+      {
+        "ordinal": 19,
+        "name": "raw_ical",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 20,
+        "name": "federate",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 21,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 22,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "421c0da6d63b33e6d686726253c0cff97c060cb01bad84d34d2ea7661c1fc2cb"
+}

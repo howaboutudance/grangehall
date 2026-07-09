@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM event_instances WHERE id = ANY($1) AND NOT detached",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "53f70a5aad6f8b7036b33366971bbbb4624afc959824790848bdeda3033e0eb9"
+}

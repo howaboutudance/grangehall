@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE ticket_links AS t\n            SET position = ord.pos::int, updated_at = now()\n            FROM UNNEST($1::uuid[]) WITH ORDINALITY AS ord(id, pos)\n            WHERE t.id = ord.id\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "19eff4b104cb429218b4229f3265d334aa0fb734ed843015f8b162f4a6694353"
+}

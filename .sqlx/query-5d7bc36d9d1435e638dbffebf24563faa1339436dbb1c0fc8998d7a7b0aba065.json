@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO admin_credential (id, username, password_hash)\n            VALUES (true, $1, $2)\n            ON CONFLICT (id) DO NOTHING\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5d7bc36d9d1435e638dbffebf24563faa1339436dbb1c0fc8998d7a7b0aba065"
+}

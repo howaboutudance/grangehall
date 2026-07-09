@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO magic_links (attendee_id, purpose, token_hash, expires_at)\n            VALUES ($1, $2, $3, now() + $4)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bytea",
+        "Interval"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "58847d6cf4c76163196c8ae9d5dfcae0961f4d218f83b61613c00ec9ffeeb87f"
+}

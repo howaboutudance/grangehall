@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE event_instances\n            SET status = 'cancelled', updated_at = now()\n            WHERE id = $1 AND NOT detached\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c1c6f81c6b0015c553aa103981b0e83ce1f9c262848ad1900d21438011b6bc4b"
+}

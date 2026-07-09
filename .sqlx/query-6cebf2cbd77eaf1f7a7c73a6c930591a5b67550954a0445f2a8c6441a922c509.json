@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE event_instances\n            SET start_at = $2, end_at = $3, status = 'scheduled', updated_at = now()\n            WHERE id = $1 AND NOT detached\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6cebf2cbd77eaf1f7a7c73a6c930591a5b67550954a0445f2a8c6441a922c509"
+}
