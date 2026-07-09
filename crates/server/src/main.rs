@@ -17,7 +17,10 @@ use server::state::AppState;
 const REQUEST_POOL_MAX: u32 = 10;
 /// Worker pool ceiling — separate and bounded (DESIGN §8 pool isolation):
 /// a worker backlog can exhaust only this pool, never request serving.
-const WORKER_POOL_MAX: u32 = 5;
+/// Each of the four queues holds two LISTEN connections (worker +
+/// scheduler), so the floor is 8 persistent; the rest is headroom for
+/// task transactions.
+const WORKER_POOL_MAX: u32 = 16;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

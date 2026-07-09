@@ -31,7 +31,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /src/target/release/server /usr/local/bin/grangehall-server
 COPY --from=frontend /src/frontend/dist /srv/frontend
+# Writable attachment store for the unprivileged runtime user.
+RUN mkdir -p /var/lib/grangehall/attachments && chown -R 1000 /var/lib/grangehall
 ENV FRONTEND_DIST=/srv/frontend
+ENV ATTACHMENTS_DIR=/var/lib/grangehall/attachments
 EXPOSE 8080
 USER 1000
 ENTRYPOINT ["/usr/local/bin/grangehall-server"]
