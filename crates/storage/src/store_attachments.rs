@@ -50,6 +50,23 @@ pub struct AttachmentRepo;
 impl AttachmentRepo {
     /// Looks up an attachment by content hash (the dedup check behind
     /// StartUpload's `already_exists`).
+    /// Looks up a finalized attachment by its object-store key (the
+    /// public serving path).
+    pub async fn get_by_key(conn: &mut PgConnection, key: &str) -> Result<Option<Attachment>> {
+        let row = sqlx::query_as!(
+            AttachmentRow,
+            r#"
+            SELECT id, sha256, file_name, content_type, size_bytes,
+                   storage_key, finalized, created_at
+            FROM attachments WHERE storage_key = $1 AND finalized
+            "#,
+            key,
+        )
+        .fetch_optional(conn)
+        .await?;
+        Ok(row.map(into_attachment))
+    }
+
     pub async fn get_by_hash(conn: &mut PgConnection, sha256: &[u8]) -> Result<Option<Attachment>> {
         let row = sqlx::query_as!(
             AttachmentRow,

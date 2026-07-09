@@ -86,6 +86,7 @@ async-trait = "0.1"
 
 # Testing
 proptest = "1.11.0"
+tempfile = "3"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

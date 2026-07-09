@@ -114,22 +114,27 @@ impl InstanceRepo {
         created.into_iter().map(into_instance).collect()
     }
 
-    /// Retargets an undetached occurrence to its rule-computed times and
-    /// returns it to `scheduled` (covers both drift alignment and revival
-    /// of a rule-cancelled night). No-op on detached rows.
+    /// Retargets an undetached occurrence to its rule-computed times —
+    /// including its identity anchor, which the same-local-date fallback
+    /// may move (recurrence `InstanceUpdate::Align`) — and returns it to
+    /// `scheduled` (covers both drift alignment and revival of a
+    /// rule-cancelled night). No-op on detached rows.
     pub async fn align(
         conn: &mut PgConnection,
         id: InstanceId,
+        original_start: DateTime<Utc>,
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<()> {
         sqlx::query!(
             r#"
             UPDATE event_instances
-            SET start_at = $2, end_at = $3, status = 'scheduled', updated_at = now()
+            SET original_start = $2, start_at = $3, end_at = $4,
+                status = 'scheduled', updated_at = now()
             WHERE id = $1 AND NOT detached
             "#,
             id.0,
+            original_start,
             start,
             end,
         )
@@ -153,6 +158,23 @@ impl InstanceRepo {
         .execute(conn)
         .await?;
         Ok(())
+    }
+
+    /// Cancels every occurrence of an event (series-level cancellation
+    /// propagates — PRD §6.1). Detached rows are cancelled too: the whole
+    /// series is being cancelled, which subsumes any single-night edit.
+    pub async fn cancel_all_for_event(conn: &mut PgConnection, event: EventId) -> Result<u64> {
+        let res = sqlx::query!(
+            r#"
+            UPDATE event_instances
+            SET status = 'cancelled', updated_at = now()
+            WHERE event_id = $1 AND status <> 'cancelled'
+            "#,
+            event.0,
+        )
+        .execute(conn)
+        .await?;
+        Ok(res.rows_affected())
     }
 
     /// Deletes instances by id. The plan layer guarantees these are

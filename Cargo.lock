@@ -78,6 +78,7 @@ dependencies = [
  "domain",
  "hex",
  "sha2",
+ "tempfile",
  "thiserror",
  "tokio",
 ]
@@ -2179,12 +2180,14 @@ name = "server"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "attachments",
  "axum",
  "calsource",
  "chrono",
  "chrono-tz",
  "domain",
+ "hex",
  "ical",
  "notify",
  "prost",
@@ -2195,6 +2198,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "storage",
+ "tempfile",
  "thiserror",
  "tokio",
  "tonic",
@@ -2206,6 +2210,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "underway",
+ "url",
  "uuid",
 ]
 
