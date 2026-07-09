@@ -19,3 +19,4 @@ frontend/blob-report/
 .vscode/
 
 # Note: .sqlx/ (offline query data) is COMMITTED, do not ignore it.
+frontend/tsconfig.tsbuildinfo
