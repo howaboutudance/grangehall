@@ -81,10 +81,14 @@ test.describe.serial("full local-publishing flow", () => {
     await page.getByTestId("recurrence-byday-TU").check();
     await page.getByTestId("event-submit").click();
 
+    // The create RPC must land and navigate before any reload, or the
+    // reload would abort the in-flight request.
+    await page.waitForURL(/\/admin\/events\/[0-9a-f-]{36}$/);
+
     // Expansion runs on the queue; occurrences appear momentarily.
     await expect(async () => {
       await page.reload();
-      const rows = page.locator("[data-testid^=occurrence-]");
+      const rows = page.locator("li[data-testid^=occurrence-]");
       expect(await rows.count()).toBeGreaterThan(3);
     }).toPass({ timeout: 30_000 });
   });
@@ -145,7 +149,7 @@ test.describe.serial("full local-publishing flow", () => {
     await page.getByTestId("admin-login-submit").click();
 
     await page.getByRole("link", { name: EVENT_TITLE }).click();
-    const rows = page.locator("[data-testid^=occurrence-]");
+    const rows = page.locator("li[data-testid^=occurrence-]");
     await expect(rows.first()).toBeVisible();
     const total = await rows.count();
     expect(total).toBeGreaterThan(1);
@@ -163,7 +167,7 @@ test.describe.serial("full local-publishing flow", () => {
       await page.reload();
       // Exactly one cancelled badge among the occurrence rows.
       const cancelledRows = page.locator(
-        "[data-testid^=occurrence-]:has-text('cancelled')",
+        "li[data-testid^=occurrence-]:has-text('Cancelled')",
       );
       expect(await cancelledRows.count()).toBe(1);
     }).toPass({ timeout: 15_000 });
