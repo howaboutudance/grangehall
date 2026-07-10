@@ -85,6 +85,18 @@ The console mailer prints magic links to the server log
 (`podman logs grangehall-pod-server`, grep `magic-link`); the E2E suite
 reads them from there.
 
+## Branching & releases
+
+- `main` holds released history only — never commit to it directly.
+- `dev` is the integration branch; all feature work lands there.
+- Features are built on `<type>/<name>` branches (types match commit
+  scopes: `feat/…`, `fix/…`, `docs/…`) checked out from `dev`, each in
+  its own git worktree under `.claude/worktrees/<name>`. Merge back to
+  `dev` when done, then remove the worktree.
+- To release: check `release/vN` out of `dev`, stabilize there, merge
+  to `main` and tag `vN`, then merge the release branch back into `dev`
+  so release fixes flow back.
+
 ## Podman hygiene (proactive, not reactive)
 
 Multi-stage builds leave ~1.5 GB dangling images each and once filled
