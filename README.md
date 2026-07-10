@@ -4,9 +4,9 @@ A single-tenant community event server: publish an event once and it
 reaches a public web page, standard calendar subscriptions, and (Run 2)
 the Fediverse — with accountless, privacy-respecting RSVP.
 
-Governing documents: [`doc/PRD.md`](doc/PRD.md) (scope),
-[`doc/DESIGN.md`](doc/DESIGN.md) (shape),
-[`doc/IMPLEMENTATION_PLAN.md`](doc/IMPLEMENTATION_PLAN.md) (sequence).
+Governing documents (v1): [`doc/v1/PRD.md`](doc/v1/PRD.md) (scope),
+[`doc/v1/DESIGN.md`](doc/v1/DESIGN.md) (shape),
+[`doc/v1/IMPLEMENTATION_PLAN.md`](doc/v1/IMPLEMENTATION_PLAN.md) (sequence).
 Decisions made during implementation live in [`doc/adr/`](doc/adr/).
 
 **License:** AGPL-3.0-only.

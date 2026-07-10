@@ -9,7 +9,8 @@ the dormant tables stay unwritten-to.
 
 ## Documents govern the work
 
-Reading order: `doc/PRD.md` → `doc/DESIGN.md` → `doc/IMPLEMENTATION_PLAN.md`.
+The v1 documents live in `doc/v1/`. Reading order: `doc/v1/PRD.md` →
+`doc/v1/DESIGN.md` → `doc/v1/IMPLEMENTATION_PLAN.md`.
 PRD says *what*, DESIGN says *how it's shaped*, the plan says *how it's
 built*. Where they conflict: DESIGN governs shape, the plan governs
 sequence, PRD governs scope. `doc/adr/` records every decision the plan
